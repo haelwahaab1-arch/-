@@ -1,0 +1,7 @@
+{
+  "name": "AI Interior Design Consultant",
+  "description": "Reimagine your living space with AI-powered style transformations and interactive design refinement.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
