@@ -1,20 +1,24 @@
 <div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+  <img width="1200" height="475" alt="AI Interior Design Consultant" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
 </div>
 
-# Run and deploy your AI Studio app
+# AI Interior Design Consultant
 
-This contains everything you need to run your app locally.
+A React and Vite prototype for trying AI-assisted room redesigns. Images submitted for generation or refinement are sent to Google Gemini through the local server API.
 
-View your app in AI Studio: https://ai.studio/apps/41ee2896-bf83-4d62-96cf-7e0a27d9254e
+## Run locally
 
-## Run Locally
+**Prerequisite:** Node.js
 
-**Prerequisites:**  Node.js
+1. Install dependencies: `npm install`
+2. Create `.env.local` from `.env.example` and set `GEMINI_API_KEY` there. Keep this key server-side; never add a `VITE_` prefix or commit the secret.
+3. Start the Express and Vite development server: `npm run dev`
+4. Open `http://localhost:3000`.
 
+The browser calls `/api/generate` and `/api/refine`; the server validates image inputs and makes the Gemini requests. The key is not included in the browser bundle.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Deployment
+
+`npm run build` builds the static client only. To keep AI features working, deploy the Node server and client together, provide `GEMINI_API_KEY` as a server environment variable, and put authentication, rate limits, and usage controls in front of the API before making it public. Do not use a static-only host or `vite preview` as the production API server.
+
+The AI Studio preview may use its own managed runtime and is separate from this local Express API.
