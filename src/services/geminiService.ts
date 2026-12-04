@@ -1,67 +1,32 @@
-import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
+type RefinementInput = { role: string; parts: { text: string }[] }[];
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
-
-export const generateRoomMakeover = async (base64Image: string, style: string) => {
-  const model = "gemini-2.5-flash-image";
-  
-  const prompt = `Reimagine this room in ${style} interior design style. Keep the basic layout and structure of the room but change the furniture, colors, and decor to match the ${style} aesthetic. High quality, professional interior photography style.`;
-
-  const response = await ai.models.generateContent({
-    model,
-    contents: {
-      parts: [
-        {
-          inlineData: {
-            data: base64Image.split(",")[1],
-            mimeType: "image/png",
-          },
-        },
-        { text: prompt },
-      ],
-    },
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "The AI request failed.");
+  return result as T;
+}
 
-  for (const part of response.candidates[0].content.parts) {
-    if (part.inlineData) {
-      return `data:image/png;base64,${part.inlineData.data}`;
-    }
-  }
-  return null;
-};
+export async function generateRoomMakeover(image: string, style: string): Promise<string> {
+  const result = await postJson<{ image: string }>("/api/generate", { image, style });
+  return result.image;
+}
 
-export const refineDesign = async (
+export async function refineDesign(
   originalImage: string,
   currentDesign: string,
   instruction: string,
-  chatHistory: { role: string; parts: { text: string }[] }[]
-) => {
-  const model = "gemini-3.1-pro-preview";
-  
-  const systemInstruction = `You are an expert AI Interior Design Consultant. 
-  The user has an original photo of their room and an AI-generated reimagined design.
-  Your task is to help them refine the design based on their instructions.
-  You should provide professional advice, suggest specific changes, and provide "shoppable links" (mock links for now, but formatted realistically).
-  If the user asks for a visual change, acknowledge it and explain how it would look.
-  Always be encouraging and helpful.`;
-
-  const chat = ai.chats.create({
-    model,
-    config: {
-      systemInstruction,
-    },
-    history: chatHistory,
+  chatHistory: RefinementInput,
+): Promise<string> {
+  const result = await postJson<{ text: string }>("/api/refine", {
+    originalImage,
+    currentDesign,
+    instruction,
+    chatHistory,
   });
-
-  const prompt = `Original Room Photo: [Attached]
-  Current AI Design: [Attached]
-  User Instruction: ${instruction}
-  
-  Please provide feedback and advice based on this instruction. If they want to change something specific, explain the design impact.`;
-
-  const response = await chat.sendMessage({
-    message: prompt,
-  });
-
-  return response.text;
-};
+  return result.text;
+}
